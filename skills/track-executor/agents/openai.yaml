@@ -1,0 +1,4 @@
+interface:
+  display_name: "Track Executor"
+  short_description: "Execute the next Track.md step and update progress"
+  default_prompt: "Execute only the next actionable step in the canonical Track.md, run its verification, update Track status/notes/log, and stop."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Track Review"
+  short_description: "Validate a Track and prepare or create a PR"
+  default_prompt: "Review the canonical Track.md for completion, run final validation, draft a PR summary, and create a PR if requested."

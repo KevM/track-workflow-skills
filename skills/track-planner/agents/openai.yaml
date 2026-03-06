@@ -1,0 +1,4 @@
+interface:
+  display_name: "Track Planner"
+  short_description: "Create or refine an execution-ready Track.md plan"
+  default_prompt: "Create or refine a canonical Track.md for this workstream with small verifiable steps and a final validation step."
