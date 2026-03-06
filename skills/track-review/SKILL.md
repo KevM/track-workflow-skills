@@ -11,7 +11,8 @@ Close out a Track by validating results, auditing Track completeness, and prepar
 
 Use exactly one authoritative Track file.
 
-- Canonical path pattern: `<repo>/cmd/next-app/tracks/<track-folder>/Track.md`
+- Canonical path pattern: `<repo>/<track-root>/<track-folder>/Track.md`
+- Prefer a project-specific non-root track directory such as `tracks/`, `.tracks/`, or another clearly dedicated planning folder.
 - Do not create or use repository-root `Track.md` unless explicitly requested.
 
 Use the Track file as the primary source of truth for:

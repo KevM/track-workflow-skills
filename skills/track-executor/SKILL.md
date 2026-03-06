@@ -11,7 +11,8 @@ Execute one Track step per run with explicit state updates.
 
 Use exactly one authoritative Track file.
 
-- Canonical path pattern: `<repo>/cmd/next-app/tracks/<track-folder>/Track.md`
+- Canonical path pattern: `<repo>/<track-root>/<track-folder>/Track.md`
+- Prefer a project-specific non-root track directory such as `tracks/`, `.tracks/`, or another clearly dedicated planning folder.
 - Do not create or use repository-root `Track.md` unless explicitly requested.
 
 This rule applies to Track planning/state files only. It does not prohibit editing application code or tests.
@@ -31,13 +32,13 @@ Use the Track folder name derived from the branch name (replace `/` with `-`).
 
 ## Worktree Dependency Hygiene (Important)
 
-When running Track steps in a dedicated worktree for a Next.js/Node app:
+When running Track steps in a dedicated worktree for an app that needs local dependencies or build tooling:
 
-- prefer a real local install in the worktree app directory (for this repo pattern: `cmd/next-app`, run `npm install`)
-- do not symlink `node_modules` from another checkout/worktree as a shortcut
-- if verification requires `build` (or other tooling that depends on local install state) and dependencies are missing/corrupt/symlinked, fix the install state first or mark the step `blocked` with the exact reason
+- prefer a real local install in the relevant app directory inside the worktree
+- do not symlink dependency directories from another checkout/worktree as a shortcut
+- if verification requires build/test/tooling state and dependencies are missing, corrupt, or symlinked incorrectly, fix the install state first or mark the step `blocked` with the exact reason
 
-Reason: Next.js/Turbopack builds may fail in worktrees when `node_modules` is a symlink outside the worktree root.
+Reason: worktree builds often fail when dependency state points outside the worktree or does not match the checked-out lockfiles.
 
 ## Execute Only One Step
 

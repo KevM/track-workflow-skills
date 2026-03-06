@@ -12,7 +12,8 @@ Create or repair a Track plan that another agent can execute reliably.
 Create or update exactly one canonical track file for the workstream.
 
 - Use a branch/track-specific folder path, not repository-root `Track.md`.
-- Canonical path pattern: `<repo>/cmd/next-app/tracks/<track-folder>/Track.md`
+- Canonical path pattern: `<repo>/<track-root>/<track-folder>/Track.md`
+- Prefer a project-specific non-root track directory such as `tracks/`, `.tracks/`, or another clearly dedicated planning folder.
 - Do not create repository-root `Track.md` unless the user explicitly requests it.
 
 ### Track Folder Naming

@@ -1,6 +1,6 @@
 ---
 name: track-runner
-description: Orchestrate a Track.md workstream end-to-end by setting up a dedicated git worktree, bootstrapping dependencies (including npm install for Next.js apps in worktrees), repeatedly invoking track-executor one step at a time with per-step commits, and handing off to track-review when complete.
+description: Orchestrate a Track.md workstream end-to-end by setting up a dedicated git worktree, bootstrapping dependencies in that worktree when needed, repeatedly invoking track-executor one step at a time with per-step commits, and handing off to track-review when complete.
 ---
 
 # Track Runner
@@ -20,7 +20,8 @@ Use this skill when the user wants to:
 
 Use exactly one authoritative Track file.
 
-- Canonical path pattern: `<repo>/cmd/next-app/tracks/<track-folder>/Track.md`
+- Canonical path pattern: `<repo>/<track-root>/<track-folder>/Track.md`
+- Prefer a project-specific non-root track directory such as `tracks/`, `.tracks/`, or another clearly dedicated planning folder.
 - Do not create or use repository-root `Track.md` unless explicitly requested.
 
 ## Required Invariants
@@ -41,17 +42,18 @@ Before starting the executor loop, ensure the dedicated worktree is ready.
 - create or switch to the dedicated worktree for the Track branch
 - confirm the canonical Track file exists in that worktree (or run `track-planner` first if planning is missing)
 
-### Dependency Bootstrap (Next.js / Node apps in worktrees)
-For Next.js app worktrees, run dependency install in the app directory before step execution/verification.
+### Dependency Bootstrap
+For worktrees that need local dependencies, run dependency install in the relevant app directory before step execution/verification.
 
-Reason: fresh worktrees often do not have `node_modules`, and Track step verification (`lint`, `test`, `build`) will fail even when code is correct.
+Reason: fresh worktrees often do not have dependency state initialized, and Track step verification (`lint`, `test`, `build`, etc.) can fail even when code is correct.
 
-Minimum rule for this repo pattern:
-- if `cmd/next-app/package.json` exists, run `cd cmd/next-app && npm install` in the dedicated worktree before the first `track-executor` run
-- re-run `npm install` if `package-lock.json` changes during the Track or if install state is missing/corrupt
-- do not use a `node_modules` symlink to another checkout/worktree as a dependency shortcut; use a real local install in the worktree
+Minimum rule:
+- detect the relevant app/package root(s) for the Track
+- run the appropriate install/bootstrap command in the worktree before the first `track-executor` run
+- re-run dependency bootstrap if the lockfile or dependency manifest changes during the Track or if install state is missing/corrupt
+- do not use dependency-directory symlinks to another checkout/worktree as a shortcut; use a real local install in the worktree
 
-Reason: Next.js/Turbopack builds may fail when a worktree `node_modules` symlink points outside the worktree root.
+Reason: worktree builds often fail when dependency state points outside the worktree root.
 
 Document install results (success/failure) in the run notes you report back to the user.
 
@@ -63,10 +65,10 @@ Requirements:
 - choose a unique port that is not already in use
 - ensure the worktree has access to the required non-committed env file(s) before starting the server
 
-Recommended approach for this repo (`cmd/next-app`):
+Recommended approach:
 - env setup: create a local symlink (preferred) or local copy of the uncommitted env file into the worktree app dir (for example `.env` or `.env.local`)
-- port selection: start from `5174` and increment until an unused port is found (`5175`, `5176`, ...)
-- server command: if `npm run dev` hardcodes a port, use a command that supports an explicit port override (for example `npx next dev -p <port>` in `cmd/next-app`) or a repo-provided alternate script such as `npm run dev:agent` when it matches the chosen port
+- port selection: start from an app-specific default and increment until an unused port is found
+- server command: if the normal dev command hardcodes a port, use a command or script variant that supports an explicit port override
 
 Safety and hygiene:
 - do not commit env symlinks/copies if they are not already ignored
@@ -79,7 +81,7 @@ Safety and hygiene:
 2. Ensure planning exists and is execution-ready.
    - If missing or too coarse, invoke `track-planner` first.
 3. Create/switch to the dedicated worktree + branch.
-4. Run dependency bootstrap for the relevant app(s) in that worktree (for this repo: `cmd/next-app`, run `npm install`).
+4. Run dependency bootstrap for the relevant app(s) in that worktree.
 5. If manual UI verification is expected, bootstrap a worktree-local dev server on a unique port with local env access.
 6. Enter execution loop:
    - invoke `track-executor`
@@ -109,7 +111,7 @@ Stop automation and report when:
 - required verification fails
 - `track-executor` does not create exactly one commit for the step
 - worktree/branch state is ambiguous or dirty in a way that risks mixing workstreams
-- dependency bootstrap (`npm install`) fails in the worktree
+- dependency bootstrap fails in the worktree
 - requested worktree dev server bootstrap fails (port allocation, env setup, or startup failure)
 - the next Track step is too large and needs replanning (`track-planner`)
 - required credentials/auth/network approvals are unavailable
@@ -120,7 +122,7 @@ Stop automation and report when:
 For each automation run, report a concise summary with:
 - canonical Track path
 - worktree path + branch
-- whether dependency bootstrap ran (`npm install`) and result
+- whether dependency bootstrap ran and result
 - worktree dev server status (started/not started), port, command, and env-file strategy
 - steps executed this run (count + step numbers/titles)
 - commits created (hash + message summary)
@@ -138,7 +140,7 @@ Do not create or modify <REPO_ROOT>/Track.md.
 Automate this Track using the track-runner workflow:
 - ensure a dedicated worktree + branch for the Track
 - if needed, refine the Track with track-planner
-- bootstrap dependencies in the worktree before verification steps (for Next.js apps, run npm install in the app dir)
+- bootstrap dependencies in the worktree before verification steps
 - when UI verification is needed, start a worktree-local dev server on a unique port and ensure local env file access
 - repeatedly invoke track-executor one step at a time
 - require exactly one commit per executed step
@@ -155,7 +157,7 @@ Do not create or modify <REPO_ROOT>/Track.md.
 
 Resume the automated track-runner workflow from the current Track/worktree state:
 - verify dedicated worktree + branch state
-- verify dependency bootstrap is still valid (run npm install if needed)
+- verify dependency bootstrap is still valid (rerun the relevant install/bootstrap command if needed)
 - verify worktree dev server state if UI verification is still needed (restart with a unique port/env setup if needed)
 - continue the track-executor loop from the next actionable step
 - enforce one commit per step
